@@ -5,7 +5,7 @@ namespace CrewTeamManagerV2.Data
 {
     public class AppInitializer
     {
-        public static void Initialize(AppContext context)
+        public static void Initialize(CTMAppContext context)
         {
             //if (context.IsDatabaseCreated())
             //    return;
@@ -15,7 +15,7 @@ namespace CrewTeamManagerV2.Data
             AddAC(context);
         }
 
-        private static void AddAC(AppContext context)
+        private static void AddAC(CTMAppContext context)
         {
             var team = new Team
             {
@@ -44,12 +44,12 @@ namespace CrewTeamManagerV2.Data
 
             var users = new List<User>
             {
-                new Athlete { EmailAddress = "ac@example.com" },
-                new Athlete { EmailAddress = "a2@nyac.org" },
-                new Athlete { EmailAddress = "a3@nyac.org" },
-                new Athlete { EmailAddress = "a4@nyac.org" },
-                new Coach { EmailAddress = "coach@nyac.org" },
-                new Athlete { EmailAddress = "cox@nyac.org" },
+                new Athlete { EmailAddress = "ac@example.com", FirstName = "John", LastName = "Doe", Side = Side.Port, ErgScoreSeconds = 365.8f },
+                new Athlete { EmailAddress = "a2@nyac.org", FirstName = "Jane", LastName = "Smith", Side = Side.Starboard, ErgScoreSeconds = 375.2f },
+                new Athlete { EmailAddress = "a3@nyac.org", FirstName = "Bob", LastName = "Johnson", Side = Side.Sculling, ErgScoreSeconds = 376.3f },
+                new Athlete { EmailAddress = "a4@nyac.org", FirstName = "Alice", LastName = "Williams", Side = Side.Sculling, ErgScoreSeconds = 384.4f },
+                new Coach { EmailAddress = "coach@nyac.org", FirstName = "Mike", LastName = "Brown" },
+                new Athlete { EmailAddress = "cox@nyac.org", FirstName = "Sarah", LastName = "Davis", Side = Side.Cox },
             };
 
             var boats = new List<Boat>

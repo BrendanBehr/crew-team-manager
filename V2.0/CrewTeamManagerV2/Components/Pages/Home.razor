@@ -1,7 +1,9 @@
 ﻿@page "/"
+@using CrewTeamManagerV2.Data
+@inject CTMAppContext Context
 
-<PageTitle>Home</PageTitle>
+<PageTitle>HomePage</PageTitle>
 
-<h1>Team Name</h1>
+<h1>@Context.Teams.First().Name</h1>
 
 A teams homescreen will go here

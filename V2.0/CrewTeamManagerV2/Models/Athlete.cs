@@ -7,7 +7,8 @@ namespace CrewTeamManagerV2.Models
     {
         Starboard,
         Port,
-        Sculling
+        Sculling,
+        Cox
     }
 
     public enum Year
@@ -20,7 +21,7 @@ namespace CrewTeamManagerV2.Models
 
     public class Athlete : Person
     {
-        public DateTime? ErgScore { get; set; }
+        public float? ErgScoreSeconds { get; set; }
         [DisplayFormat(NullDisplayText = "No side")]
         public Side? Side { get; set; }
         public int? WeightInPounds { get; set; }

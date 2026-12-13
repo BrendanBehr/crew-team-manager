@@ -1,14 +1,22 @@
 using CrewTeamManagerV2.Components;
 using CrewTeamManagerV2.Data;
 using Microsoft.EntityFrameworkCore;
+using MudBlazor;
+using MudBlazor.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents();
+    .AddInteractiveServerComponents(); 
+
+builder.Services.AddMudServices(config =>
+    {
+        config.SnackbarConfiguration.PositionClass = Defaults.Classes.Position.BottomLeft;
+    });
+
 var connectionString = Environment.GetEnvironmentVariable("CTM_CONNECTION_STRING") ?? builder.Configuration.GetConnectionString("DefaultConnection");
-builder.Services.AddDbContext<CrewTeamManagerV2.Data.AppContext>(options =>
+builder.Services.AddDbContext<CrewTeamManagerV2.Data.CTMAppContext>(options =>
     options.UseSqlServer(connectionString));
 
 var app = builder.Build();
@@ -24,7 +32,7 @@ if (!app.Environment.IsDevelopment())
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
-    var context = services.GetRequiredService<CrewTeamManagerV2.Data.AppContext>();
+    var context = services.GetRequiredService<CrewTeamManagerV2.Data.CTMAppContext>();
     AppInitializer.Initialize(context);
 }
 

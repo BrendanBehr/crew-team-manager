@@ -3,9 +3,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CrewTeamManagerV2.Data
 {
-    public class AppContext : DbContext
+    public class CTMAppContext : DbContext
     {
-        public AppContext(DbContextOptions<AppContext> options) : base(options)
+        public CTMAppContext(DbContextOptions<CTMAppContext> options) : base(options)
         {
 
         }
