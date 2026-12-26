@@ -1,4 +1,5 @@
 ﻿using CrewTeamManagerV2.Models;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore.Storage;
 
 namespace CrewTeamManagerV2.Data
@@ -7,11 +8,14 @@ namespace CrewTeamManagerV2.Data
     {
         public static void Initialize(CTMAppContext context)
         {
-            //if (context.IsDatabaseCreated())
-            //    return;
-
-            context.Database.EnsureDeleted();
             context.Database.EnsureCreated();
+
+            // Only initialize if no data exists
+            if (context.Teams.Any() || context.Athletes.Any() || context.Coaches.Any())
+            {
+                return;
+            }
+
             AddAC(context);
         }
 
@@ -28,6 +32,9 @@ namespace CrewTeamManagerV2.Data
                 Color = "RED",
                 Logo = "Winged Foot",
             };
+
+            context.Teams.Add(team);
+            context.SaveChanges();
 
 
             var oars = new List<Oar>
@@ -51,6 +58,16 @@ namespace CrewTeamManagerV2.Data
                 new Coach { EmailAddress = "coach@nyac.org", FirstName = "Mike", LastName = "Brown" },
                 new Athlete { EmailAddress = "cox@nyac.org", FirstName = "Sarah", LastName = "Davis", Side = Side.Cox },
             };
+            var passwordHasher = new PasswordHasher<User>();
+
+            var admin = new Coach
+            {
+                EmailAddress = "admin@nyac.org",
+                FirstName = "Team",
+                LastName = "Admin"
+            };
+
+            users.Add(admin);
 
             var boats = new List<Boat>
             {
@@ -83,7 +100,12 @@ namespace CrewTeamManagerV2.Data
                 new Crew { Shell = boats[2], Athletes = new List<Athlete> { (Athlete)users[0], (Athlete)users[1] }, Oars = oars.Skip(4).Take(2).ToList() },
             };
 
-            context.Teams.Add(team);
+            // Everything seeded here belongs to the team; team pages filter on TeamId
+            users.ForEach(u => u.TeamId = team.Id);
+            oars.ForEach(o => o.TeamId = team.Id);
+            boats.ForEach(b => b.TeamId = team.Id);
+            ergs.ForEach(e => e.TeamId = team.Id);
+
             context.Athletes.AddRange(users.Where(u => u is Athlete).Select(u => (Athlete)u));
             context.Coaches.AddRange(users.Where(u => u is Coach).Select(u => (Coach)u));
             context.Oars.AddRange(oars);

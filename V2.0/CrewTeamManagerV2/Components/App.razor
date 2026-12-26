@@ -13,17 +13,24 @@
     <link href="@Assets["_content/MudBlazor/MudBlazor.min.css"]" rel="stylesheet" />
     <ImportMap />
     <link rel="icon" type="image/png" href="favicon.png" />
-    <HeadOutlet />
+    <HeadOutlet @rendermode="SessionRenderMode" />
 </head>
 
 <body>
     <MudThemeProvider />
     <MudDialogProvider />
     <MudSnackbarProvider />
-    <Routes />
+    <Routes @rendermode="SessionRenderMode" />
     <ReconnectModal />
     <script src="@Assets["_framework/blazor.web.js"]"></script>
     <script src="@Assets["_content/MudBlazor/MudBlazor.min.js"]"></script>
 </body>
 
 </html>
+
+@code {
+    // UserSession is scoped, so it only lives as long as one circuit. Rendering the whole router in a single
+    // circuit keeps the signed-in user across pages. Prerendering is off because it runs in a separate scope
+    // with an empty UserSession, which would redirect to /login.
+    private static readonly IComponentRenderMode SessionRenderMode = new InteractiveServerRenderMode(prerender: false);
+}

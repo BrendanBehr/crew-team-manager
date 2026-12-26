@@ -1,9 +1,25 @@
 ﻿@page "/"
-@using CrewTeamManagerV2.Data
-@inject CTMAppContext Context
+@using MudBlazor
+@using CrewTeamManagerV2.Services
+@inject UserSession UserSession
+@inject NavigationManager Navigation
 
 <PageTitle>HomePage</PageTitle>
 
-<h1>@Context.Teams.First().Name</h1>
+@if (UserSession.Team is null)
+{
+    <MudText Typo="MudBlazor.Typo.body1">Please log in to access your team.</MudText>
+}
+else
+{
+    <h1>@UserSession.Team.Name</h1>
+    <p>A teams homescreen will go here</p>
+}
 
-A teams homescreen will go here
+@code {
+    protected override void OnInitialized()
+    {
+        if (!UserSession.IsAuthenticated)
+            Navigation.NavigateTo("/login");
+    }
+}

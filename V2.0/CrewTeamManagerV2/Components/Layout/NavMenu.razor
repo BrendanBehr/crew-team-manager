@@ -1,7 +1,8 @@
-﻿@using CrewTeamManagerV2.Data
-@using CrewTeamManagerV2.Models
-@using Microsoft.EntityFrameworkCore
-@inject CTMAppContext Context
+﻿@using CrewTeamManagerV2.Models
+@using CrewTeamManagerV2.Services
+@implements IDisposable
+@inject UserSession UserSession
+@inject NavigationManager Navigation
 
 <div class="top-row ps-3 navbar navbar-dark" style="@GetSidebarStyle()">
     <div class="container-fluid">
@@ -11,39 +12,72 @@
 
 <input type="checkbox" title="Navigation menu" class="navbar-toggler" />
 
-<div class="nav-scrollable" style="@GetSidebarStyle()" onclick="document.querySelector('.navbar-toggler').click()">
+<div class="nav-scrollable" style="@GetSidebarStyle()" @onclick="CloseNavMenu">
     <nav class="nav flex-column">
         <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+            <NavLink class="nav-link" href="/" Match="NavLinkMatch.All">
                 <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
             </NavLink>
         </div>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="roster">
-                <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Roster
-            </NavLink>
-        </div>
+        @if (UserSession.IsAuthenticated)
+        {
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="roster">
+                    <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Roster
+                </NavLink>
+            </div>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="races">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Races
-            </NavLink>
-        </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="races">
+                    <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Races
+                </NavLink>
+            </div>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="equipment">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Equipment
-            </NavLink>
-        </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="equipment">
+                    <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Equipment
+                </NavLink>
+            </div>
+
+            <div class="nav-item px-3">
+                <button class="nav-link btn btn-link" @onclick="HandleLogout">
+                    <span class="bi bi-box-arrow-right" aria-hidden="true"></span> Logout
+                </button>
+            </div>
+        }
     </nav>
 </div>
 @code {
     private Team? Team { get; set; }
 
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
-        Team = await Context.Teams.FirstOrDefaultAsync();
+        Team = UserSession.Team;
+        UserSession.Changed += OnUserSessionChanged;
+    }
+
+    private void OnUserSessionChanged()
+    {
+        Team = UserSession.Team;
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void HandleLogout()
+    {
+        UserSession.SignOut();
+        Navigation.NavigateTo("/login", forceLoad: true);
+    }
+
+    private void CloseNavMenu()
+    {
+        // This would need JS interop to toggle the checkbox if needed
+        // For now, the click handler is just a placeholder
+    }
+
+    public void Dispose()
+    {
+        UserSession.Changed -= OnUserSessionChanged;
     }
 
     private string GetSidebarStyle()

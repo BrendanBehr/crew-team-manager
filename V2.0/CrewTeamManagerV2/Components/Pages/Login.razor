@@ -1,0 +1,89 @@
+﻿@page "/login"
+@using MudBlazor
+@using CrewTeamManagerV2.Services
+@inject AuthenticationService AuthenticationService
+@inject UserSession UserSession
+@inject NavigationManager Navigation
+
+<PageTitle>Login</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="mt-8">
+    <MudCard Elevation="4">
+        <MudCardContent Class="pa-6">
+            <MudText Typo="Typo.h4" Align="Align.Center" Class="mb-6">Login</MudText>
+
+            @if (!string.IsNullOrEmpty(loginError))
+            {
+                <MudAlert Severity="Severity.Error" Class="mb-4">@loginError</MudAlert>
+            }
+
+            <MudForm @ref="loginForm">
+                <MudTextField @bind-Value="username"
+                              Label="Username"
+                              Variant="Variant.Outlined"
+                              Required="true"
+                              RequiredError="Username is required"
+                              FullWidth="true"
+                              Class="mb-4" />
+                <MudTextField @bind-Value="password"
+                              Label="Password"
+                              Variant="Variant.Outlined"
+                              InputType="@passwordInputType"
+                              Required="true"
+                              RequiredError="Password is required"
+                              FullWidth="true"
+                              Adornment="Adornment.End"
+                              AdornmentIcon="@passwordIcon"
+                              OnAdornmentClick="TogglePasswordVisibility"
+                              Class="mb-4" />
+                <MudButton Variant="Variant.Filled"
+                            Color="Color.Primary"
+                            FullWidth="true"
+                            OnClick="SubmitLogin">
+                    Log in
+                </MudButton>
+            </MudForm>
+        </MudCardContent>
+    </MudCard>
+</MudContainer>
+
+@code {
+    private MudForm? loginForm;
+    private string? username;
+    private string? password;
+    private string? loginError;
+    private InputType passwordInputType = InputType.Password;
+    private string passwordIcon = Icons.Material.Filled.VisibilityOff;
+
+    private void TogglePasswordVisibility()
+    {
+        passwordInputType = passwordInputType == InputType.Password
+            ? InputType.Text
+            : InputType.Password;
+        passwordIcon = passwordInputType == InputType.Password
+            ? Icons.Material.Filled.VisibilityOff
+            : Icons.Material.Filled.Visibility;
+    }
+
+    private async Task SubmitLogin()
+    {
+        if (loginForm is not null)
+        {
+            await loginForm.Validate();
+
+            if (!loginForm.IsValid)
+                return;
+        }
+
+        var result = await AuthenticationService.LoginAsync(username ?? string.Empty, password ?? string.Empty);
+        if (result is null)
+        {
+            loginError = "The username or password is incorrect.";
+            return;
+        }
+
+        loginError = null;
+        UserSession.SignIn(result.Value.User, result.Value.Team);
+        Navigation.NavigateTo("/");
+    }
+}
