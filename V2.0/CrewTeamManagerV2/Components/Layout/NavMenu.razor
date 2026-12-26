@@ -1,44 +1,134 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
+﻿@using CrewTeamManagerV2.Models
+@using CrewTeamManagerV2.Services
+@implements IDisposable
+@inject UserSession UserSession
+@inject NavigationManager Navigation
+
+<div class="top-row ps-3 navbar navbar-dark" style="@GetSidebarStyle()">
     <div class="container-fluid">
-        <a class="navbar-brand" href="">CrewTeamManager</a>
+        <a class="navbar-brand" href="">@(Team?.Name ?? "CrewTeamManager")</a>
     </div>
 </div>
 
 <input type="checkbox" title="Navigation menu" class="navbar-toggler" />
 
-<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
+<div class="nav-scrollable" style="@GetSidebarStyle()" @onclick="CloseNavMenu">
     <nav class="nav flex-column">
         <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+            <NavLink class="nav-link" href="/" Match="NavLinkMatch.All">
                 <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
             </NavLink>
         </div>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="roster">
-                <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Roster
-            </NavLink>
-        </div>
+        @if (UserSession.IsAuthenticated)
+        {
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="roster">
+                    <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Roster
+                </NavLink>
+            </div>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="races">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Races
-            </NavLink>
-        </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="races">
+                    <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Races
+                </NavLink>
+            </div>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="equipment">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Equipment
-            </NavLink>
-        </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="equipment">
+                    <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Equipment
+                </NavLink>
+            </div>
 
-        <!--
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="weather">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Weather
-            </NavLink>
-        </div>
--->
+            <div class="nav-item px-3">
+                <button class="nav-link btn btn-link" @onclick="HandleLogout">
+                    <span class="bi bi-box-arrow-right" aria-hidden="true"></span> Logout
+                </button>
+            </div>
+        }
     </nav>
 </div>
+@code {
+    private Team? Team { get; set; }
+
+    protected override void OnInitialized()
+    {
+        Team = UserSession.Team;
+        UserSession.Changed += OnUserSessionChanged;
+    }
+
+    private void OnUserSessionChanged()
+    {
+        Team = UserSession.Team;
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void HandleLogout()
+    {
+        UserSession.SignOut();
+        Navigation.NavigateTo("/login", forceLoad: true);
+    }
+
+    private void CloseNavMenu()
+    {
+        // This would need JS interop to toggle the checkbox if needed
+        // For now, the click handler is just a placeholder
+    }
+
+    public void Dispose()
+    {
+        UserSession.Changed -= OnUserSessionChanged;
+    }
+
+    private string GetSidebarStyle()
+    {
+        if (Team?.Color == null)
+            return "background-image: linear-gradient(180deg, rgb(5, 39, 103) 0%, #3a0647 70%);";
+
+        // Assume Team.Color is a hex color like "RED" or a hex value
+        string colorValue = Team.Color;
+
+        // Map common color names to hex values if needed
+        colorValue = colorValue.ToUpper() switch
+        {
+            "RED" => "#DC143C",
+            "BLUE" => "#1E90FF",
+            "GREEN" => "#228B22",
+            "YELLOW" => "#FFD700",
+            "PURPLE" => "#800080",
+            "ORANGE" => "#FF8C00",
+            "BLACK" => "#000000",
+            "WHITE" => "#FFFFFF",
+            _ => colorValue.StartsWith("#") ? colorValue : $"#{colorValue}"
+        };
+
+        // Create a darker shade for the gradient (reduce brightness)
+        return $"background-image: linear-gradient(180deg, {colorValue} 0%, {DarkenColor(colorValue)} 70%);";
+    }
+
+    private string DarkenColor(string hexColor)
+    {
+        if (!hexColor.StartsWith("#") || hexColor.Length != 7)
+            return hexColor;
+
+        try
+        {
+            int r = int.Parse(hexColor[1..3], System.Globalization.NumberStyles.HexNumber);
+            int g = int.Parse(hexColor[3..5], System.Globalization.NumberStyles.HexNumber);
+            int b = int.Parse(hexColor[5..7], System.Globalization.NumberStyles.HexNumber);
+
+            // Reduce brightness by 30%
+            r = (int)(r * 0.7);
+            g = (int)(g * 0.7);
+            b = (int)(b * 0.7);
+
+            return $"#{r:X2}{g:X2}{b:X2}";
+        }
+        catch
+        {
+            return hexColor;
+        }
+    }
+}
+
 

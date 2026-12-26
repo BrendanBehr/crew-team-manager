@@ -1,20 +1,83 @@
 ﻿@page "/roster"
-@rendermode InteractiveServer
+@using CrewTeamManagerV2.Data
+@using MudBlazor
+@using CrewTeamManagerV2.Services
+@using Microsoft.EntityFrameworkCore
+@inject IDbContextFactory<CTMAppContext> ContextFactory
+@inject UserSession UserSession
+@inject NavigationManager Navigation
 
 <PageTitle>Roster</PageTitle>
 
 <h1>Roster</h1>
 <!-- TODO: Add a table of the current roster here -->
 
-<p role="status">Current count: @currentCount</p>
-
-<button class="btn btn-primary" @onclick="IncrementCount">Click me</button>
-
-@code {
-    private int currentCount = 0;
-
-    private void IncrementCount()
+<MudGrid>
+    @foreach (var rower in athletes)
     {
-        currentCount++;
+        <MudItem xs="12" sm="6" md="4" lg="3">
+            <MudCard Elevation="2" Class="h-100">
+                <!--@if (!string.IsNullOrEmpty(rower.ImageUrl))
+                {
+                    <MudCardMedia Image="@rower.ImageUrl" Height="160" />
+                }-->
+                <MudCardContent>
+                    <MudText Typo="Typo.h6">@rower.FirstName @rower.LastName</MudText>
+                    <MudText Typo="Typo.subtitle2">Position: @rower.Side</MudText>
+                    <MudText Typo="Typo.subtitle2">@GetScore(rower)</MudText>
+                </MudCardContent>
+                <MudCardActions>
+                    <MudButton Variant="Variant.Text" Color="Color.Primary">
+                        Details
+                    </MudButton>
+                </MudCardActions>
+            </MudCard>
+
+        </MudItem>
+    }
+</MudGrid>
+
+    @code {
+
+    private string GetScore(Models.Athlete rower)
+    {
+        if (!rower.ErgScoreSeconds.HasValue)
+            return "";
+
+        double totalSeconds = rower.ErgScoreSeconds.Value;
+        int minutes = (int)(totalSeconds / 60);
+        double seconds = Math.Round(totalSeconds % 60, 2);
+        return $"{minutes}:{seconds:00.##}";            
+    }
+
+    private List<Models.Athlete> athletes = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!UserSession.IsAuthenticated)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        await using var context = await ContextFactory.CreateDbContextAsync();
+
+        // Verify user belongs to their team
+        var athlete = await context.Athletes
+            .FirstOrDefaultAsync(u => u.Id == UserSession.User!.Id && u.TeamId == UserSession.Team!.Id);
+
+        var coach = await context.Coaches
+            .FirstOrDefaultAsync(u => u.Id == UserSession.User!.Id && u.TeamId == UserSession.Team!.Id);
+
+        if (athlete is null && coach is null)
+        {
+            UserSession.SignOut();
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        athletes = await context.Athletes
+            .Where(athlete => athlete.TeamId == UserSession.Team!.Id)
+            .ToListAsync();
     }
 }
