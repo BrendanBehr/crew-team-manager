@@ -16,9 +16,20 @@ namespace CrewTeamManagerV2.Services
             this.passwordHasher = passwordHasher;
         }
 
+        // Visitors pick a team without logging in
+        public async Task<List<Team>> GetTeamsAsync()
+        {
+            await using var context = await contextFactory.CreateDbContextAsync();
+            context.Access = TeamAccess.Unrestricted;
+
+            return await context.Teams.OrderBy(team => team.Name).ToListAsync();
+        }
+
         public async Task<(User User, Team Team)?> LoginAsync(string username, string password)
         {
             await using var context = await contextFactory.CreateDbContextAsync();
+            context.Access = TeamAccess.Unrestricted;
+
             var normalizedUsername = username.Trim();
             var user = await context.Athletes
                 .Cast<User>()

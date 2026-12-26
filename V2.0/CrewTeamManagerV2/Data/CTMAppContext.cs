@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CrewTeamManagerV2.Data
 {
-    public class CTMAppContext : DbContext
+    public partial class CTMAppContext : DbContext
     {
         public CTMAppContext(DbContextOptions<CTMAppContext> options) : base(options)
         {
@@ -59,6 +59,8 @@ namespace CrewTeamManagerV2.Data
             modelBuilder.Entity<Crew>()
                 .UseTpcMappingStrategy()
                 .ToTable("Crews"); 
+
+            ConfigureReadAccess(modelBuilder);
         }
 
         public DbSet<Team> Teams { get; set; }

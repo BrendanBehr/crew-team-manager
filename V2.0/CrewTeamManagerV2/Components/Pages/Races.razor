@@ -1,21 +1,19 @@
 ﻿@page "/races"
 @using MudBlazor
-@using CrewTeamManagerV2.Data
 @using CrewTeamManagerV2.Services
-@using Microsoft.EntityFrameworkCore
-@inject IDbContextFactory<CTMAppContext> ContextFactory
+@inject TeamDataAccess TeamData
 @inject UserSession UserSession
 @inject NavigationManager Navigation
 
 <PageTitle>Races</PageTitle>
 
-@if (!UserSession.IsAuthenticated)
+@if (UserSession.Team is null)
 {
     <MudText Typo="Typo.body1">Please log in to access races.</MudText>
 }
 else
 {
-    <h1>@UserSession.Team?.Name - Races</h1>
+    <h1>@UserSession.Team.Name - Races</h1>
 
     <MudText>A list of races will go here</MudText>
 }
@@ -23,24 +21,9 @@ else
 @code {
     protected override async Task OnInitializedAsync()
     {
-        if (!UserSession.IsAuthenticated)
+        await using var context = await TeamData.OpenAsync();
+        if (context is null)
         {
-            Navigation.NavigateTo("/login");
-            return;
-        }
-
-        await using var context = await ContextFactory.CreateDbContextAsync();
-
-        // Verify user belongs to their team
-        var athlete = await context.Athletes
-            .FirstOrDefaultAsync(u => u.Id == UserSession.User!.Id && u.TeamId == UserSession.Team!.Id);
-
-        var coach = await context.Coaches
-            .FirstOrDefaultAsync(u => u.Id == UserSession.User!.Id && u.TeamId == UserSession.Team!.Id);
-
-        if (athlete is null && coach is null)
-        {
-            UserSession.SignOut();
             Navigation.NavigateTo("/login");
             return;
         }

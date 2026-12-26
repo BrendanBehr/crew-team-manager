@@ -6,14 +6,23 @@ The original version had 3 levels:
 2. Player view
 3. Visitor View
 
-### Visitors
-Least privileges, can view the team roster and upcoming games.  Can also view the team stats.
+### Access levels
+V2 has 3 levels, defined in `Models/TeamAccess.cs`. Everyone is limited to one team at a time.
 
-### rowers
-All privileges of visitors, plus can view their own stats and update their personal information.  They can also see equipment and request uses
+| Level | Who | Read | Write |
+|---|---|---|---|
+| Admin | Team admins and coaches | Everything on their team | Everything on their team: team info, athletes, coaches, boats, oars, riggers, ergs, crews and races |
+| User | Athletes | Everything on their team | Their own athlete record only |
+| Visitor | Anyone who picks a team on the login page without logging in | Team info, athletes and races | Nothing |
 
-### Coaches/Captains
-All privileges of rowers, plus can view all player stats, update team information, and manage equipment requests.  They can also schedule games and practices.
+- The level comes from the account type: `Coach` is Admin and `Athlete` is User. Team admins are stored as coaches.
+- Captains are athletes, so they have User access for now.
+- Admins can update their own team, but not create or delete teams.
+- Visitors don't see erg scores.
+
+The rules are enforced in `Data/CTMAppContext.Access.cs`, so they apply to every query and save. Pages should open the database through `TeamDataAccess`. A context created any other way reads nothing and refuses to save. Don't use `ExecuteUpdate`, `ExecuteDelete` or raw SQL for user changes, because they skip the write checks.
+
+When adding an entity (races, for example), give it a query filter and a case in `CanWriteAsync` in that file. Riggers belong to a team through their boat, so they need the `BoatId` of a boat on the team.
 
 ### Teams
 Teams consist of rowers, coaches, and captains.  Each team has a roster of rowers, a schedule of games and practices, and a list of equipment.  Teams can be created and managed by coaches and captains.
