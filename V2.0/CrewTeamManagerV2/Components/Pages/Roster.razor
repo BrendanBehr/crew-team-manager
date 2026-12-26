@@ -1,9 +1,8 @@
 ﻿@page "/roster"
-@using CrewTeamManagerV2.Data
 @using MudBlazor
 @using CrewTeamManagerV2.Services
 @using Microsoft.EntityFrameworkCore
-@inject IDbContextFactory<CTMAppContext> ContextFactory
+@inject TeamDataAccess TeamData
 @inject UserSession UserSession
 @inject NavigationManager Navigation
 
@@ -24,7 +23,10 @@
                 <MudCardContent>
                     <MudText Typo="Typo.h6">@rower.FirstName @rower.LastName</MudText>
                     <MudText Typo="Typo.subtitle2">Position: @rower.Side</MudText>
-                    <MudText Typo="Typo.subtitle2">@GetScore(rower)</MudText>
+                    @if (UserSession.Level != Models.AccessLevel.Visitor)
+                    {
+                        <MudText Typo="Typo.subtitle2">@GetScore(rower)</MudText>
+                    }
                 </MudCardContent>
                 <MudCardActions>
                     <MudButton Variant="Variant.Text" Color="Color.Primary">
@@ -54,30 +56,14 @@
 
     protected override async Task OnInitializedAsync()
     {
-        if (!UserSession.IsAuthenticated)
+        await using var context = await TeamData.OpenAsync();
+        if (context is null)
         {
             Navigation.NavigateTo("/login");
             return;
         }
 
-        await using var context = await ContextFactory.CreateDbContextAsync();
-
-        // Verify user belongs to their team
-        var athlete = await context.Athletes
-            .FirstOrDefaultAsync(u => u.Id == UserSession.User!.Id && u.TeamId == UserSession.Team!.Id);
-
-        var coach = await context.Coaches
-            .FirstOrDefaultAsync(u => u.Id == UserSession.User!.Id && u.TeamId == UserSession.Team!.Id);
-
-        if (athlete is null && coach is null)
-        {
-            UserSession.SignOut();
-            Navigation.NavigateTo("/login");
-            return;
-        }
-
-        athletes = await context.Athletes
-            .Where(athlete => athlete.TeamId == UserSession.Team!.Id)
-            .ToListAsync();
+        // The context only returns athletes on the current team
+        athletes = await context.Athletes.ToListAsync();
     }
 }

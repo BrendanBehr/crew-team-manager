@@ -19,6 +19,7 @@ builder.Services.AddMudServices(config =>
 builder.Services.AddScoped<IPasswordHasher<CrewTeamManagerV2.Models.User>, PasswordHasher<CrewTeamManagerV2.Models.User>>();
 builder.Services.AddScoped<CrewTeamManagerV2.Services.AuthenticationService>();
 builder.Services.AddScoped<CrewTeamManagerV2.Services.UserSession>();
+builder.Services.AddScoped<CrewTeamManagerV2.Services.TeamDataAccess>();
 
 var connectionString = Environment.GetEnvironmentVariable("CTM_CONNECTION_STRING") ?? builder.Configuration.GetConnectionString("DefaultConnection");
 // A circuit outlives many page loads, so components create a short-lived context per operation instead of sharing one

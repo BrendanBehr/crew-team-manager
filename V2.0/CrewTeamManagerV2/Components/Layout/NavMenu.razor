@@ -20,7 +20,7 @@
             </NavLink>
         </div>
 
-        @if (UserSession.IsAuthenticated)
+        @if (UserSession.Team is not null)
         {
             <div class="nav-item px-3">
                 <NavLink class="nav-link" href="roster">
@@ -34,15 +34,18 @@
                 </NavLink>
             </div>
 
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="equipment">
-                    <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Equipment
-                </NavLink>
-            </div>
+            if (UserSession.Level != AccessLevel.Visitor)
+            {
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="equipment">
+                        <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Equipment
+                    </NavLink>
+                </div>
+            }
 
             <div class="nav-item px-3">
                 <button class="nav-link btn btn-link" @onclick="HandleLogout">
-                    <span class="bi bi-box-arrow-right" aria-hidden="true"></span> Logout
+                    <span class="bi bi-box-arrow-right" aria-hidden="true"></span> @(UserSession.IsAuthenticated ? "Logout" : "Log in")
                 </button>
             </div>
         }

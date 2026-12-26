@@ -43,6 +43,19 @@
                     Log in
                 </MudButton>
             </MudForm>
+
+            @if (teams.Count > 0)
+            {
+                <MudText Typo="Typo.subtitle1" Align="Align.Center" Class="mt-6 mb-2">Or view a team as a visitor</MudText>
+                foreach (var team in teams)
+                {
+                    <MudButton Variant="Variant.Text"
+                               FullWidth="true"
+                               OnClick="() => VisitTeam(team)">
+                        @team.Name
+                    </MudButton>
+                }
+            }
         </MudCardContent>
     </MudCard>
 </MudContainer>
@@ -54,6 +67,19 @@
     private string? loginError;
     private InputType passwordInputType = InputType.Password;
     private string passwordIcon = Icons.Material.Filled.VisibilityOff;
+
+    private List<Models.Team> teams = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        teams = await AuthenticationService.GetTeamsAsync();
+    }
+
+    private void VisitTeam(Models.Team team)
+    {
+        UserSession.Visit(team);
+        Navigation.NavigateTo("/");
+    }
 
     private void TogglePasswordVisibility()
     {

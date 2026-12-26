@@ -8,6 +8,7 @@ namespace CrewTeamManagerV2.Data
     {
         public static void Initialize(CTMAppContext context)
         {
+            context.Access = TeamAccess.Unrestricted;
             context.Database.EnsureCreated();
 
             // Only initialize if no data exists
@@ -71,9 +72,9 @@ namespace CrewTeamManagerV2.Data
 
             var boats = new List<Boat>
             {
-                new Boat { Name = "Boat 1", Type = BoatType.Sweep, Size = 4, BoatId = new Guid(), Manufacturer = "Vespo",  Rig = Rigging.Starboard },
-                new Boat { Name = "Boat 2", Type = BoatType.Scull, Size = 4, BoatId = new Guid(), Manufacturer = "Filippi" },
-                new Boat { Name = "Boat 3", Type = BoatType.Scull, Size = 2, BoatId = new Guid(), Manufacturer = "Filippi" },
+                new Boat { Name = "Boat 1", Type = BoatType.Sweep, Size = 4, BoatId = Guid.NewGuid(), Manufacturer = "Vespo",  Rig = Rigging.Starboard },
+                new Boat { Name = "Boat 2", Type = BoatType.Scull, Size = 4, BoatId = Guid.NewGuid(), Manufacturer = "Filippi" },
+                new Boat { Name = "Boat 3", Type = BoatType.Scull, Size = 2, BoatId = Guid.NewGuid(), Manufacturer = "Filippi" },
             };
 
             var ergs = new List<Erg>

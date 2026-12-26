@@ -41,6 +41,8 @@ namespace CrewTeamManagerV2.Services
             }
         }
 
+        public AccessLevel Level => TeamAccess.LevelOf(User);
+
         public event Action? Changed;
 
         public void SignIn(User user, Team team)
@@ -48,6 +50,17 @@ namespace CrewTeamManagerV2.Services
             lock (_lock)
             {
                 _user = user;
+                _team = team;
+            }
+            Changed?.Invoke();
+        }
+
+        // Read-only access to one team without an account
+        public void Visit(Team team)
+        {
+            lock (_lock)
+            {
+                _user = null;
                 _team = team;
             }
             Changed?.Invoke();

@@ -19,7 +19,7 @@ else
 @code {
     protected override void OnInitialized()
     {
-        if (!UserSession.IsAuthenticated)
+        if (UserSession.Team is null)
             Navigation.NavigateTo("/login");
     }
 }
