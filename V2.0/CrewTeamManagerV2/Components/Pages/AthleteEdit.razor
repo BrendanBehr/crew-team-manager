@@ -1,0 +1,188 @@
+@page "/roster/{AthleteId:int}/edit"
+@using MudBlazor
+@using CrewTeamManagerV2.Services
+@using Microsoft.EntityFrameworkCore
+@inject TeamDataAccess TeamData
+@inject UserSession UserSession
+@inject NavigationManager Navigation
+
+<PageTitle>Update Athlete</PageTitle>
+
+@if (athlete is not null)
+{
+    <h1>Update @displayName</h1>
+
+    @if (!string.IsNullOrEmpty(saveError))
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">@saveError</MudAlert>
+    }
+
+    <MudForm @ref="form">
+        <MudGrid>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="athlete.FirstName" Label="First name" Variant="Variant.Outlined"
+                              Required="true" RequiredError="First name is required" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="athlete.LastName" Label="Last name" Variant="Variant.Outlined"
+                              Required="true" RequiredError="Last name is required" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField Value="@athlete.EmailAddress" T="string" Label="Email (used to log in)" Variant="Variant.Outlined" ReadOnly="true" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="athlete.PhoneNumber" Label="Phone number" Variant="Variant.Outlined" InputType="InputType.Telephone" />
+            </MudItem>
+
+            <MudItem xs="12" sm="4">
+                <MudSelect T="Models.Side?" @bind-Value="athlete.Side" Label="Position" Variant="Variant.Outlined" Clearable="true">
+                    @foreach (var side in Enum.GetValues<Models.Side>())
+                    {
+                        <MudSelectItem T="Models.Side?" Value="side">@side</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudSelect T="Models.Year?" @bind-Value="athlete.Year" Label="Year" Variant="Variant.Outlined" Clearable="true">
+                    @foreach (var year in Enum.GetValues<Models.Year>())
+                    {
+                        <MudSelectItem T="Models.Year?" Value="year">@year</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudSelect T="Models.Gender?" @bind-Value="athlete.Gender" Label="Gender" Variant="Variant.Outlined" Clearable="true">
+                    @foreach (var gender in Enum.GetValues<Models.Gender>())
+                    {
+                        <MudSelectItem T="Models.Gender?" Value="gender">@gender</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudNumericField T="int?" @bind-Value="athlete.WeightInPounds" Label="Weight (lbs)" Variant="Variant.Outlined"
+                                 Min="1" HideSpinButtons="true" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudNumericField T="float?" @bind-Value="athlete.ErgScoreSeconds" Label="Erg score (seconds)" Variant="Variant.Outlined"
+                                 Min="0" HideSpinButtons="true" HelperText="For example, 6:05.8 is 365.8" />
+            </MudItem>
+
+            <MudItem xs="12">
+                <MudTextField @bind-Value="athlete.StreetAddress" Label="Street address" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="athlete.City" Label="City" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="athlete.State" Label="State" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="athlete.PostalCode" Label="Postal code" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="athlete.Country" Label="Country" Variant="Variant.Outlined" />
+            </MudItem>
+        </MudGrid>
+
+        <div class="d-flex mt-4">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="isSaving" Class="mr-2">Save</MudButton>
+            <MudButton Variant="Variant.Text" OnClick="BackToRoster" Disabled="isSaving">Cancel</MudButton>
+        </div>
+    </MudForm>
+}
+
+@code {
+    [Parameter]
+    public int AthleteId { get; set; }
+
+    private MudForm? form;
+    private Models.Athlete? athlete;
+    private string displayName = string.Empty;
+    private string? saveError;
+    private bool isSaving;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var context = await TeamData.OpenAsync();
+        if (context is null)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        var stored = await context.Athletes.FirstOrDefaultAsync(candidate => candidate.Id == AthleteId);
+        if (stored is null || !UserSession.CanUpdate(stored))
+        {
+            BackToRoster();
+            return;
+        }
+
+        displayName = $"{stored.FirstName} {stored.LastName}";
+        athlete = stored;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (form is null || athlete is null || isSaving)
+            return;
+
+        isSaving = true;
+        saveError = null;
+        try
+        {
+            await form.ValidateAsync();
+            if (!form.IsValid)
+                return;
+
+            await using var context = await TeamData.OpenAsync();
+            if (context is null)
+            {
+                Navigation.NavigateTo("/login");
+                return;
+            }
+
+            var stored = await context.Athletes.FirstOrDefaultAsync(candidate => candidate.Id == AthleteId);
+            if (stored is null)
+            {
+                saveError = "This athlete is no longer on the team.";
+                return;
+            }
+
+            // Copy only what the form edits, so the login, password and team can't be changed or overwritten from here
+            stored.FirstName = Clean(athlete.FirstName);
+            stored.LastName = Clean(athlete.LastName);
+            stored.PhoneNumber = Clean(athlete.PhoneNumber);
+            stored.Side = athlete.Side;
+            stored.Year = athlete.Year;
+            stored.Gender = athlete.Gender;
+            stored.WeightInPounds = athlete.WeightInPounds;
+            stored.ErgScoreSeconds = athlete.ErgScoreSeconds;
+            stored.StreetAddress = Clean(athlete.StreetAddress);
+            stored.City = Clean(athlete.City);
+            stored.State = Clean(athlete.State);
+            stored.PostalCode = Clean(athlete.PostalCode);
+            stored.Country = Clean(athlete.Country);
+
+            // The context refuses this if the user may not write to the athlete
+            await context.SaveChangesAsync();
+            BackToRoster();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            saveError = "You do not have permission to update this athlete.";
+        }
+        catch (DbUpdateException)
+        {
+            saveError = "The changes could not be saved. Please try again.";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private void BackToRoster() => Navigation.NavigateTo("/roster");
+
+    // Cleared text fields can be null, but the columns are required
+    private static string Clean(string? value) => value?.Trim() ?? string.Empty;
+}

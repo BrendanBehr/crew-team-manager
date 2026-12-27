@@ -15,7 +15,8 @@
     @foreach (var rower in athletes)
     {
         <MudItem xs="12" sm="6" md="4" lg="3">
-            <MudCard Elevation="2" Class="h-100">
+            <div class="h-100" style="cursor: pointer" @onclick="() => selectedAthleteId = rower.Id">
+            <MudCard Elevation="@(rower.Id == selectedAthleteId ? 8 : 2)" Class="d-flex flex-column h-100">
                 <!--@if (!string.IsNullOrEmpty(rower.ImageUrl))
                 {
                     <MudCardMedia Image="@rower.ImageUrl" Height="160" />
@@ -27,13 +28,29 @@
                     {
                         <MudText Typo="Typo.subtitle2">@GetScore(rower)</MudText>
                     }
+                    @if (expandedAthleteIds.Contains(rower.Id))
+                    {
+                        <MudDivider Class="my-3" />
+                        @foreach (var detail in GetDetails(rower))
+                        {
+                            <MudText Typo="Typo.body2"><strong>@detail.Label:</strong> @detail.Value</MudText>
+                        }
+                    }
                 </MudCardContent>
-                <MudCardActions>
-                    <MudButton Variant="Variant.Text" Color="Color.Primary">
-                        Details
+                <MudCardActions Class="mt-auto">
+                    <MudButton Variant="Variant.Filled" Style="@buttonStyle" OnClick="() => ToggleDetails(rower)">
+                        @(expandedAthleteIds.Contains(rower.Id) ? "Hide details" : "Details")
                     </MudButton>
+                    <MudSpacer />
+                    @if (rower.Id == selectedAthleteId && UserSession.CanUpdate(rower))
+                    {
+                        <MudButton Variant="Variant.Filled" Style="@buttonStyle" OnClick="() => UpdateAthlete(rower)">
+                            Update
+                        </MudButton>
+                    }
                 </MudCardActions>
             </MudCard>
+            </div>
 
         </MudItem>
     }
@@ -53,6 +70,37 @@
     }
 
     private List<Models.Athlete> athletes = new();
+    private int? selectedAthleteId;
+    private readonly HashSet<int> expandedAthleteIds = new();
+    private string buttonStyle = string.Empty;
+
+    private void ToggleDetails(Models.Athlete rower)
+    {
+        selectedAthleteId = rower.Id;
+        if (!expandedAthleteIds.Remove(rower.Id))
+            expandedAthleteIds.Add(rower.Id);
+    }
+
+    private IEnumerable<(string Label, string Value)> GetDetails(Models.Athlete rower)
+    {
+        yield return ("Year", OrNotProvided(rower.Year?.ToString()));
+
+        // Personal and contact details are for team members only
+        if (UserSession.Level == Models.AccessLevel.Visitor)
+            yield break;
+
+        yield return ("Gender", OrNotProvided(rower.Gender?.ToString()));
+        yield return ("Weight", rower.WeightInPounds is int weight ? $"{weight} lbs" : OrNotProvided(null));
+        yield return ("Email", OrNotProvided(rower.EmailAddress));
+        yield return ("Phone", OrNotProvided(rower.PhoneNumber));
+
+        var address = new[] { rower.StreetAddress, rower.City, rower.State, rower.PostalCode, rower.Country };
+        yield return ("Address", OrNotProvided(string.Join(", ", address.Where(part => !string.IsNullOrWhiteSpace(part)))));
+    }
+
+    private static string OrNotProvided(string? value) => string.IsNullOrWhiteSpace(value) ? "Not provided" : value;
+
+    private void UpdateAthlete(Models.Athlete rower) => Navigation.NavigateTo($"/roster/{rower.Id}/edit");
 
     protected override async Task OnInitializedAsync()
     {
@@ -62,6 +110,8 @@
             Navigation.NavigateTo("/login");
             return;
         }
+
+        buttonStyle = TeamColorService.GetButtonStyle(UserSession.Team?.Color);
 
         // The context only returns athletes on the current team
         athletes = await context.Athletes.ToListAsync();
