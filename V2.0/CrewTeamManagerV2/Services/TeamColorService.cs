@@ -34,6 +34,23 @@ namespace CrewTeamManagerV2.Services
             };
         }
 
+        // Team color background with whichever of black or white text is easier to read on it
+        public static string GetButtonStyle(string? colorName)
+        {
+            // Matches the sidebar when the team has no color
+            var hexColor = string.IsNullOrEmpty(colorName) ? "#052767" : ColorNameToHex(colorName);
+
+            var textColor = "#FFFFFF";
+            if (hexColor.Length == 7 && int.TryParse(hexColor[1..], System.Globalization.NumberStyles.HexNumber, null, out var rgb))
+            {
+                var brightness = (299 * ((rgb >> 16) & 0xFF) + 587 * ((rgb >> 8) & 0xFF) + 114 * (rgb & 0xFF)) / 1000;
+                if (brightness > 150)
+                    textColor = "#000000";
+            }
+
+            return $"background-color: {hexColor}; color: {textColor};";
+        }
+
         public static Color GetMudBlazorColor(string? colorName)
         {
             if (string.IsNullOrEmpty(colorName))

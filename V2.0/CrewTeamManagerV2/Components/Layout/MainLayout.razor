@@ -1,5 +1,8 @@
 ﻿@inherits LayoutComponentBase
 
+@* Drop-down lists need this in the same circuit as the pages, so it can't go in App.razor *@
+<MudBlazor.MudPopoverProvider />
+
 <div class="page">
     <div class="sidebar">
         <NavMenu />

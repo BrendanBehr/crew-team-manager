@@ -43,6 +43,14 @@ namespace CrewTeamManagerV2.Services
 
         public AccessLevel Level => TeamAccess.LevelOf(User);
 
+        // Decides whether to offer the edit form. CTMAppContext enforces the same rule when saving.
+        public bool CanUpdate(Athlete athlete) => User switch
+        {
+            Coach => athlete.TeamId == Team?.Id,
+            Athlete self => athlete.Id == self.Id,
+            _ => false
+        };
+
         public event Action? Changed;
 
         public void SignIn(User user, Team team)

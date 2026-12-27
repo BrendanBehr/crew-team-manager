@@ -19,6 +19,7 @@ V2 has 3 levels, defined in `Models/TeamAccess.cs`. Everyone is limited to one t
 - Captains are athletes, so they have User access for now.
 - Admins can update their own team, but not create or delete teams.
 - Visitors don't see erg scores.
+- Selecting an athlete's card on the roster shows an Update button to that athlete and to Admins. The form doesn't change the email address, because it is the login name.
 
 The rules are enforced in `Data/CTMAppContext.Access.cs`, so they apply to every query and save. Pages should open the database through `TeamDataAccess`. A context created any other way reads nothing and refuses to save. Don't use `ExecuteUpdate`, `ExecuteDelete` or raw SQL for user changes, because they skip the write checks.
 
